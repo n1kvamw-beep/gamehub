@@ -92,20 +92,29 @@
     document.addEventListener("visibilitychange", wake); setInterval(wake, 1500);
   } catch (x) {} })();
   // Jogadores 2 e 3 (telemóveis extra) usam teclas próprias; o jogador 1 mantém as predefinidas.
-  var K = {2:{b:["n",78],y:["b",66],select:["y",89],start:["p",80],up:["i",73],down:["k",75],left:["j",74],right:["l",76],a:["m",77],x:["c",67],l:["u",85],r:["o",79]},
-           3:{b:["2",50],y:["4",52],select:["8",56],start:["7",55],up:["t",84],down:["g",71],left:["f",70],right:["h",72],a:["1",49],x:["3",51],l:["5",53],r:["6",54]}};
+  // Teclas em códigos numéricos (é como o EmulatorJS compara). Jogador 2: setas + K L O P + º ç.
+  var K = {2:{b:75,a:76,y:79,x:80,l:187,r:220,start:186,select:85},
+           3:{b:50,y:52,select:56,start:55,a:49,x:51,l:53,r:54}};
+  var DIRS = {up:4,down:5,left:6,right:7};
+  var P1_ARROWS = {up:38,down:40,left:37,right:39}, P1_WASD = {up:87,down:83,left:65,right:68}, P2_ARROWS = P1_ARROWS, P2_IJKL = {up:73,down:75,left:74,right:76}, P3_TGFH = {up:84,down:71,left:70,right:72};
   var IDX = {b:0,y:1,select:2,start:3,up:4,down:5,left:6,right:7,a:8,x:9,l:10,r:11};
-  // Aplica as teclas dos jogadores 2 e 3 depois do jogo arrancar (sem mexer na configuração inicial do emulador).
+  var multi = false;
+  function setKey(p, i, v) { var em = window.EJS_emulator; if (!em.controls[p]) em.controls[p] = {}; var c = em.controls[p][i] || (em.controls[p][i] = {}); c.value = v; }
   function extraControls() {
     try {
       var em = window.EJS_emulator;
       if (!em || !em.controls) return;
-      [2, 3].forEach(function (p) { Object.keys(IDX).forEach(function (b) {
-        if (!em.controls[p - 1]) em.controls[p - 1] = {};
-        em.controls[p - 1][IDX[b]] = { value: K[p][b][0], value2: "" };
-      }); });
+      [2, 3].forEach(function (p) { Object.keys(K[p]).forEach(function (b) { setKey(p - 1, IDX[b], K[p][b]); }); });
+      setKey(0, IDX.x, multi ? 67 : 65); setKey(0, IDX.y, multi ? 82 : 83);
+      Object.keys(DIRS).forEach(function (d) {
+        setKey(0, DIRS[d], multi ? P1_WASD[d] : P1_ARROWS[d]);
+        setKey(1, DIRS[d], multi ? P2_ARROWS[d] : P2_IJKL[d]);
+        setKey(2, DIRS[d], P3_TGFH[d]);
+      });
     } catch (x) {}
   }
+  // O anfitrião avisa quando há mais de um jogador: o jogador 1 passa para WASD e o 2 fica com as setas.
+  addEventListener("message", function (e) { var d = e.data; if (!d || d.gh !== "multi" || e.source !== window.parent) return; var on = !!d.on; if (on !== multi) { multi = on; extraControls(); } });
   window.EJS_onGameStart = function () { msg.className = "hide"; extraControls(); try { if (window.EJS_emulator && window.EJS_emulator.on) window.EJS_emulator.on("exit", function () { leave(); }); } catch (x) {} };
   msg.textContent = "A descarregar o jogo… (pode demorar nos ficheiros grandes)";
 

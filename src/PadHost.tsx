@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Smartphone, X } from "lucide-react";
-import { openPadHost, keysFor, MAX_PLAYERS, type PadButton } from "./pad";
+import { openPadHost, keysFor, isMulti, MAX_PLAYERS, type PadButton } from "./pad";
 import { moveFocus, clickFocused, goBack, scrollPage, type Dir } from "./tvnav";
 
 type Props = {
@@ -29,7 +29,7 @@ export default function PadHost({ code, frame, show, onHide, inGame, emulator, o
         if (!win) return;
         const id = `${n}:${b}`;
         if (type === "d") held.current.set(id, { b, n }); else held.current.delete(id);
-        for (const k of keysFor(n, b, live.current.emulator, seen.current.size > 1)) win.postMessage({ gh: "key", type, key: k.key, code: k.code, kc: k.kc }, "*");
+        for (const k of keysFor(n, b, live.current.emulator, isMulti(seen.current))) win.postMessage({ gh: "key", type, key: k.key, code: k.code, kc: k.kc }, "*");
         return;
       }
       // Fora dos jogos: navegar no site.
@@ -44,12 +44,14 @@ export default function PadHost({ code, frame, show, onHide, inGame, emulator, o
       else if (b === "r") scrollPage("down");
       else if (b === "start") live.current.onHome();
     };
+    const sendMulti = () => frame.current?.contentWindow?.postMessage({ gh: "multi", on: isMulti(seen.current) }, "*");
+    const multiTimer = window.setInterval(sendMulti, 2000);
     const close = openPadHost(code, handle, n => {
       if (seen.current.has(n)) return;
-      seen.current.add(n); setPlayers([...seen.current].sort());
+      seen.current.add(n); setPlayers([...seen.current].sort()); sendMulti();
     });
     return () => {
-      close(); stopRepeat();
+      close(); stopRepeat(); window.clearInterval(multiTimer);
       const win = frame.current?.contentWindow;
       if (win) for (const { b, n } of [...held.current.values()]) for (const multi of [true, false]) for (const k of keysFor(n, b, live.current.emulator, multi)) win.postMessage({ gh: "key", type: "u", key: k.key, code: k.code, kc: k.kc }, "*");
     };
