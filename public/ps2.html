@@ -32,6 +32,43 @@ document.getElementById("exit").onclick = function () { try { parent.postMessage
 </script>
 <script type="module">
 import Play from "/ps2/Play.js";
+const GAME_RE = /\.(iso|cso|chd|isz|bin|elf)$/i;
+// Lê um .zip sem o carregar todo: acha o ficheiro do jogo e devolve-o (sem compressão = fatia direta).
+async function unzipGame(blob) {
+  const u64 = (dv, o) => dv.getUint32(o, true) + dv.getUint32(o + 4, true) * 4294967296;
+  const tail = new DataView(await blob.slice(Math.max(0, blob.size - 70000)).arrayBuffer());
+  let e = -1;
+  for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error("ZIP inválido.");
+  let n = tail.getUint16(e + 10, true), cdSize = tail.getUint32(e + 12, true), cdOff = tail.getUint32(e + 16, true);
+  if (cdOff === 0xFFFFFFFF || n === 0xFFFF) {
+    if (e < 20 || tail.getUint32(e - 20, true) !== 0x07064b50) throw new Error("ZIP64 inválido.");
+    const d64 = new DataView(await blob.slice(u64(tail, e - 12), u64(tail, e - 12) + 56).arrayBuffer());
+    n = u64(d64, 32); cdSize = u64(d64, 40); cdOff = u64(d64, 48);
+  }
+  const cd = new DataView(await blob.slice(cdOff, cdOff + cdSize).arrayBuffer());
+  let best = null, o = 0;
+  for (let i = 0; i < n && o + 46 <= cd.byteLength && cd.getUint32(o, true) === 0x02014b50; i++) {
+    const method = cd.getUint16(o + 10, true), nl = cd.getUint16(o + 28, true), xl = cd.getUint16(o + 30, true), cl = cd.getUint16(o + 32, true);
+    let csize = cd.getUint32(o + 20, true), usize = cd.getUint32(o + 24, true), off = cd.getUint32(o + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(cd.buffer, o + 46, nl));
+    let x = o + 46 + nl; const xe = x + xl;
+    while (x + 4 <= xe) {
+      const id = cd.getUint16(x, true), sz = cd.getUint16(x + 2, true);
+      if (id === 1) { let q = x + 4; if (usize === 0xFFFFFFFF) { usize = u64(cd, q); q += 8; } if (csize === 0xFFFFFFFF) { csize = u64(cd, q); q += 8; } if (off === 0xFFFFFFFF) { off = u64(cd, q); } }
+      x += 4 + sz;
+    }
+    if (GAME_RE.test(name) && (!best || usize > best.usize)) best = { name, method, csize, usize, off };
+    o += 46 + nl + xl + cl;
+  }
+  if (!best) throw new Error("O ZIP não tem ISO, CSO, CHD, ISZ, BIN ou ELF.");
+  const lh = new DataView(await blob.slice(best.off, best.off + 30).arrayBuffer());
+  const start = best.off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+  const raw = blob.slice(start, start + best.csize);
+  if (best.method === 0) return { name: best.name, blob: raw };
+  if (best.method === 8 && typeof DecompressionStream === "function") return { name: best.name, blob: await new Response(raw.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob() };
+  throw new Error("ZIP com compressão não suportada neste navegador.");
+}
 const msg = document.getElementById("msg");
 const fail = t => { msg.className = ""; msg.textContent = t; };
 const q = new URLSearchParams(location.search);
@@ -43,9 +80,11 @@ else (async () => {
     msg.textContent = "A descarregar o jogo… (pode demorar nos ficheiros grandes)";
     const res = await fetch(url);
     if (!res.ok) throw new Error("download " + res.status);
-    const blob = await res.blob();
-    if (!/^(iso|cso|chd|isz|bin|elf)$/.test(ext)) throw new Error("Formato não suportado: ." + ext + ". Usa ISO, CSO, CHD, ISZ, BIN ou ELF.");
-    const file = new File([blob], name + "." + ext);
+    let blob = await res.blob();
+    let gameExt = ext;
+    if (ext === "zip") { msg.textContent = "A abrir o ZIP…"; const z = await unzipGame(blob); blob = z.blob; gameExt = z.name.split(".").pop().toLowerCase(); }
+    if (!/^(iso|cso|chd|isz|bin|elf)$/.test(gameExt)) throw new Error("Formato não suportado: ." + gameExt + ". Usa ISO, CSO, CHD, ISZ, BIN ou ELF.");
+    const file = new File([blob], name + "." + gameExt);
     msg.textContent = "A iniciar o emulador…";
     const base = location.origin + "/ps2/";
     const mod = await Play({ locateFile: p => base + p, mainScriptUrlOrBlob: base + "Play.js", canvas: document.getElementById("canvas") });
@@ -60,7 +99,7 @@ else (async () => {
     };
     mod.ccall("initVm", "", [], []);
     mod.discImageDevice.setFile(file);
-    if (ext === "elf") {
+    if (gameExt === "elf") {
       const data = new Uint8Array(await file.arrayBuffer());
       const h = mod.FS.open(file.name, "w+"); mod.FS.write(h, data, 0, data.length, 0); mod.FS.close(h);
       mod.bootElf(file.name);
