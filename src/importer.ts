@@ -5,13 +5,13 @@ import type { Game, GameFile } from "./types";
 const MAX_FILES = 1500;
 const MAX_TOTAL = 300 * 1024 * 1024;
 const MAX_ROM = 4 * 1024 * 1024 * 1024;
-const ROM_RE = /\.(iso|cso|chd|pbp|cue|bin|img|mdf|md|gen|smd|nes|sfc|smc|z64|n64|v64|gb|gbc|gba|nds|sms|gg|32x|a26|a78|lnx|lyx|ngp|ngc|pce|vb|vboy|ws|wsc|col|cv|j64|jag|rom|mx1|mx2|dsk|cas|zip)$/i;
+const ROM_RE = /\.(iso|isz|elf|cso|chd|pbp|cue|bin|img|mdf|md|gen|smd|nes|sfc|smc|z64|n64|v64|gb|gbc|gba|nds|sms|gg|32x|a26|a78|lnx|lyx|ngp|ngc|pce|vb|vboy|ws|wsc|col|cv|j64|jag|rom|mx1|mx2|dsk|cas|zip)$/i;
 export const isRomPath = (p: string) => ROM_RE.test(p);
 /** Jogo de emulador: tem imagem de disco e nenhum HTML de entrada. */
 export const isRomGame = (files: { path: string }[]) => !files.some(f => /\.html?$/i.test(f.path)) && files.some(f => isRomPath(f.path));
 /** Plataforma (campo platform) -> núcleo do EmulatorJS. */
 export const EMU_CORES: Record<string, string> = {
-  "PSP": "psp", "PlayStation 1": "psx", "Sega CD": "segaCD", "Sega Saturn": "segaSaturn", "3DO": "3do",
+  "PSP": "psp", "PlayStation 1": "psx", "PlayStation 2": "ps2", "Sega CD": "segaCD", "Sega Saturn": "segaSaturn", "3DO": "3do",
   "Mega Drive": "segaMD", "NES": "nes", "Super Nintendo": "snes", "Nintendo 64": "n64",
   "Game Boy": "gb", "Game Boy Advance": "gba", "Nintendo DS": "nds",
   "Arcade (MAME)": "mame2003", "Arcade (FBNeo)": "arcade",
@@ -57,7 +57,7 @@ function validate(files: GameFile[]) {
   const entry = files.find(f => f.path.toLowerCase() === "index.html") ||
     files.find(f => f.path.toLowerCase().endsWith("/index.html")) ||
     files.find(f => /\.html?$/i.test(f.path)) ||
-    files.find(f => /\.(iso|cso|chd|pbp|img|mdf)$/i.test(f.path)) ||
+    files.find(f => /\.(iso|isz|elf|cso|chd|pbp|img|mdf)$/i.test(f.path)) ||
     files.find(f => isRomPath(f.path));
   if (!entry) throw new Error("Não foi encontrado um ficheiro HTML de entrada nem uma imagem de disco (.iso).");
   return entry.path;

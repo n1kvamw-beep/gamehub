@@ -286,7 +286,7 @@ export default function App() {
         }
       }
       const result = core && game.remote
-        ? { url: core.startsWith("msx") ? `/msx.html?machine=${core === "msx" ? "MSX1" : "MSX2"}&ext=${encodeURIComponent((game.remote.filePath || "").split(".").pop() || "rom")}&name=${encodeURIComponent(game.name)}&url=${encodeURIComponent(src)}` : `/emulator.html?core=${core}&name=${encodeURIComponent(game.name)}&url=${encodeURIComponent(src)}`, urls: src.startsWith("blob:") ? [src] : [] as string[] }
+        ? { url: core === "ps2" ? `/ps2.html?ext=${encodeURIComponent((game.remote.filePath || "").split(".").pop() || "iso")}&name=${encodeURIComponent(game.name)}&url=${encodeURIComponent(src)}` : core.startsWith("msx") ? `/msx.html?machine=${core === "msx" ? "MSX1" : "MSX2"}&ext=${encodeURIComponent((game.remote.filePath || "").split(".").pop() || "rom")}&name=${encodeURIComponent(game.name)}&url=${encodeURIComponent(src)}` : `/emulator.html?core=${core}&name=${encodeURIComponent(game.name)}&url=${encodeURIComponent(src)}`, urls: src.startsWith("blob:") ? [src] : [] as string[] }
         : await makePlayableDocument(await loadRemoteGameFiles(game));
       setPlayUrl(result.url); setBlobUrls(result.urls); setSelected(game); setView("player");
       setRemoteMeta(game.id, { lastPlayed: Date.now(), playCount: game.playCount + 1 });

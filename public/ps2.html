@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PlayStation 2</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#cfd2e3;font-family:system-ui,sans-serif;overflow:hidden}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center}
+  canvas{max-width:100%;max-height:100%;aspect-ratio:4/3;background:#000;outline:0}
+  #msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:14px;line-height:1.6;pointer-events:none}
+  #msg.hide{display:none}
+  #fps{position:fixed;right:10px;top:8px;font:12px ui-monospace,monospace;color:#8a90a6;pointer-events:none}
+  #exit{position:fixed;left:10px;top:8px;height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(236,240,238,.18);background:rgba(11,13,15,.7);color:#eceeed;font:13px system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="canvas" width="640" height="480" tabindex="0"></canvas></div>
+<button id="exit">Sair</button><div id="fps"></div>
+<div id="msg">A preparar o emulador…</div>
+<script>
+// Teclas enviadas pelo comando do telemóvel (PS2: Select = Backspace, L1 = 1, R1 = 8 no Play!).
+addEventListener("message", function (e) {
+  var d = e.data; if (!d || d.gh !== "key" || e.source !== window.parent) return;
+  var map = { KeyV: ["Backspace", "Backspace", 8], KeyQ: ["1", "Digit1", 49], KeyE: ["8", "Digit8", 56] }[d.code];
+  var key = map ? map[0] : d.key, code = map ? map[1] : d.code, kc = map ? map[2] : d.kc;
+  var ev = new KeyboardEvent(d.type === "u" ? "keyup" : "keydown", { key: key, code: code, bubbles: true, cancelable: true });
+  try { Object.defineProperty(ev, "keyCode", { get: function () { return kc; } }); Object.defineProperty(ev, "which", { get: function () { return kc; } }); } catch (x) {}
+  (document.getElementById("canvas") || document.body).dispatchEvent(ev);
+});
+document.getElementById("exit").onclick = function () { try { parent.postMessage({ gh: "exit" }, "*"); } catch (x) {} };
+</script>
+<script type="module">
+import Play from "/ps2/Play.js";
+const msg = document.getElementById("msg");
+const fail = t => { msg.className = ""; msg.textContent = t; };
+const q = new URLSearchParams(location.search);
+const url = q.get("url"), ext = (q.get("ext") || "iso").toLowerCase(), name = (q.get("name") || "jogo").replace(/[^\w.-]+/g, "_");
+if (!url || !/^(https:|blob:)/i.test(url)) fail("Ficheiro do jogo em falta.");
+else if (!crossOriginIsolated) fail("Este navegador não permite o PS2 aqui (falta o isolamento de origem). Experimenta o Chrome ou o Firefox recentes.");
+else (async () => {
+  try {
+    msg.textContent = "A descarregar o jogo… (pode demorar nos ficheiros grandes)";
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("download " + res.status);
+    const blob = await res.blob();
+    if (!/^(iso|cso|chd|isz|bin|elf)$/.test(ext)) throw new Error("Formato não suportado: ." + ext + ". Usa ISO, CSO, CHD, ISZ, BIN ou ELF.");
+    const file = new File([blob], name + "." + ext);
+    msg.textContent = "A iniciar o emulador…";
+    const base = location.origin + "/ps2/";
+    const mod = await Play({ locateFile: p => base + p, mainScriptUrlOrBlob: base + "Play.js", canvas: document.getElementById("canvas") });
+    mod.FS.mkdir("/work");
+    // Lê o disco por partes (sem o carregar todo para a memória do emulador).
+    mod.discImageDevice = {
+      file: null, doneFlag: false,
+      read(dst, off, len) { this.doneFlag = false; this.file.slice(off, off + len).arrayBuffer().then(b => { mod.HEAPU8.set(new Uint8Array(b), dst); this.doneFlag = true; }); },
+      getFileSize() { return this.file.size; },
+      isDone() { return this.doneFlag; },
+      setFile(f) { this.file = f; }
+    };
+    mod.ccall("initVm", "", [], []);
+    mod.discImageDevice.setFile(file);
+    if (ext === "elf") {
+      const data = new Uint8Array(await file.arrayBuffer());
+      const h = mod.FS.open(file.name, "w+"); mod.FS.write(h, data, 0, data.length, 0); mod.FS.close(h);
+      mod.bootElf(file.name);
+    } else mod.bootDiscImage(file.name);
+    msg.className = "hide";
+    document.getElementById("canvas").focus();
+    setInterval(() => { try { document.getElementById("fps").textContent = mod.getFrames() + " f/s"; mod.clearStats(); } catch (x) {} }, 1000);
+  } catch (e) { fail("Não foi possível iniciar o jogo de PS2. " + (e && e.message ? e.message : e)); }
+})();
+</script>
+</body>
+</html>
