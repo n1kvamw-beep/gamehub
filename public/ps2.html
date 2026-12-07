@@ -11,12 +11,13 @@
   #msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:14px;line-height:1.6;pointer-events:none}
   #msg.hide{display:none}
   #fps{position:fixed;right:10px;top:8px;font:12px ui-monospace,monospace;color:#8a90a6;pointer-events:none}
+  #res{position:fixed;left:70px;top:8px;height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(236,240,238,.18);background:rgba(11,13,15,.7);color:#eceeed;font:13px system-ui,sans-serif}
   #exit{position:fixed;left:10px;top:8px;height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(236,240,238,.18);background:rgba(11,13,15,.7);color:#eceeed;font:13px system-ui,sans-serif}
 </style>
 </head>
 <body>
 <div id="wrap"><canvas id="canvas" width="640" height="480" tabindex="0"></canvas></div>
-<button id="exit">Sair</button><div id="fps"></div>
+<button id="exit">Sair</button><button id="res"></button><div id="fps"></div>
 <div id="msg">A preparar o emulador…</div>
 <script>
 // Teclas enviadas pelo comando do telemóvel (PS2: Select = Backspace, L1 = 1, R1 = 8 no Play!).
@@ -70,6 +71,13 @@ async function unzipGame(blob) {
   throw new Error("ZIP com compressão não suportada neste navegador.");
 }
 const msg = document.getElementById("msg");
+// Resolução do desenho: baixa (320x240) alivia o aparelho; normal (640x480) é mais nítida.
+const low = new URLSearchParams(location.search).get("res") !== "hi";
+const cv = document.getElementById("canvas");
+cv.width = low ? 320 : 640; cv.height = low ? 240 : 480;
+const rb = document.getElementById("res");
+rb.textContent = low ? "Qualidade: baixa" : "Qualidade: normal";
+rb.onclick = () => { const u = new URL(location.href); u.searchParams.set("res", low ? "hi" : "lo"); location.replace(u.toString()); };
 const fail = t => { msg.className = ""; msg.textContent = t; };
 const q = new URLSearchParams(location.search);
 const url = q.get("url"), ext = (q.get("ext") || "iso").toLowerCase(), name = (q.get("name") || "jogo").replace(/[^\w.-]+/g, "_");
