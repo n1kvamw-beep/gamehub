@@ -71,13 +71,15 @@ async function unzipGame(blob) {
   throw new Error("ZIP com compressão não suportada neste navegador.");
 }
 const msg = document.getElementById("msg");
-// Resolução do desenho: baixa (320x240) alivia o aparelho; normal (640x480) é mais nítida.
-const low = new URLSearchParams(location.search).get("res") !== "hi";
+// Resolução do desenho: mínima (240x180) alivia mais o aparelho; normal (640x480) é mais nítida.
+const LEVELS = { min: [240, 180, "mínima"], low: [320, 240, "baixa"], hi: [640, 480, "normal"] };
+const ORDER = ["min", "low", "hi"];
+const lv = LEVELS[new URLSearchParams(location.search).get("res")] ? new URLSearchParams(location.search).get("res") : "min";
 const cv = document.getElementById("canvas");
-cv.width = low ? 320 : 640; cv.height = low ? 240 : 480;
+cv.width = LEVELS[lv][0]; cv.height = LEVELS[lv][1];
 const rb = document.getElementById("res");
-rb.textContent = low ? "Qualidade: baixa" : "Qualidade: normal";
-rb.onclick = () => { const u = new URL(location.href); u.searchParams.set("res", low ? "hi" : "lo"); location.replace(u.toString()); };
+rb.textContent = "Qualidade: " + LEVELS[lv][2];
+rb.onclick = () => { const u = new URL(location.href); u.searchParams.set("res", ORDER[(ORDER.indexOf(lv) + 1) % ORDER.length]); location.replace(u.toString()); };
 const fail = t => { msg.className = ""; msg.textContent = t; };
 const q = new URLSearchParams(location.search);
 const url = q.get("url"), ext = (q.get("ext") || "iso").toLowerCase(), name = (q.get("name") || "jogo").replace(/[^\w.-]+/g, "_");
