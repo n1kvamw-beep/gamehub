@@ -131,7 +131,7 @@ export default async function handler(req, res) {
         return id ? res.status(200).json({ uploadId: id }) : res.status(502).json({ error: "O R2 não iniciou o envio." });
       }
       const uploadId = String(body.uploadId || "");
-      if (!/^[\w.~-]{8,300}$/.test(uploadId)) return res.status(400).json({ error: "Envio inválido." });
+      if (!/^[\w.~+/=-]{8,500}$/.test(uploadId)) return res.status(400).json({ error: "Envio inválido." });
       if (body.action === "mp-sign") {
         const parts = (Array.isArray(body.parts) ? body.parts : []).map(Number).filter(n => n >= 1 && n <= 10000).slice(0, 200);
         return res.status(200).json({ urls: parts.map(n => presign("PUT", body.key, 3600, bucket, null, { partNumber: String(n), uploadId })) });
