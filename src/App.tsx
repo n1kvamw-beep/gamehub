@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Gamepad2, Search, Plus, Library, Heart, Clock3, Settings, Menu, X, Upload,
-  Play, Maximize, Minimize, RotateCcw, ArrowLeft, Trash2, Pencil, Star,
+  Play, Maximize, Minimize, ExternalLink, RotateCcw, ArrowLeft, Trash2, Pencil, Star,
   Github, Link as LinkIcon, Gamepad, Sparkles, AlertCircle, CheckCircle2, Download, LogIn, LogOut, UserRound, Smartphone, Users, Globe
 } from "lucide-react";
 import { newPadCode } from "./pad";
@@ -65,6 +65,7 @@ export default function App() {
   const [sourceUrl, setSourceUrl] = useState("");
   const [githubUrl, setGithubUrl] = useState("");
   const [liveUrl, setLiveUrl] = useState("");
+  const [liveHref, setLiveHref] = useState("");
   const [importMode, setImportMode] = useState<"files" | "url" | "github" | "live">("files");
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = useState(false);
@@ -301,9 +302,10 @@ export default function App() {
       else await document.exitFullscreen();
     } catch { setError("O navegador não permitiu o modo de ecrã inteiro."); }
   }
+  useEffect(() => { setLiveHref(""); }, [playUrl]);
   function goHome() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); setSelected(null); setView("home"); }
   useEffect(() => {
-    const onMsg = (e: MessageEvent) => { if (e.data?.gh === "exit" && e.source === frame.current?.contentWindow) { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); setView("detail"); } };
+    const onMsg = (e: MessageEvent) => { if (e.data?.gh === "live" && e.source === frame.current?.contentWindow && /^https?:\/\//i.test(String(e.data.href))) setLiveHref(String(e.data.href)); if (e.data?.gh === "exit" && e.source === frame.current?.contentWindow) { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); setView("detail"); } };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
   }, []);
@@ -332,6 +334,7 @@ export default function App() {
         <button className="icon-btn" onClick={() => { setPadOn(true); setPadShow(true); }} title="Usar o telemóvel como comando"><Smartphone/></button>
         {coreFor(selected.platform) && <button className="icon-btn" onClick={() => { setRoomOn(true); setRoomShow(true); }} title="Jogar online com um amigo"><Globe/></button>}
         <button className="icon-btn" onClick={() => frame.current?.contentWindow?.location.reload()} title="Reiniciar"><RotateCcw/></button>
+        {liveHref && <button className="icon-btn" onClick={() => window.open(liveHref, "_blank", "noopener")} title="Não abre? Abrir em nova aba"><ExternalLink/></button>}
         <button className="primary-btn compact" onClick={toggleFullscreen}>{isFullscreen ? <Minimize/> : <Maximize/>}<span>{isFullscreen ? "Sair do ecrã inteiro" : "Ecrã inteiro"}</span></button>
       </div>
     </header>

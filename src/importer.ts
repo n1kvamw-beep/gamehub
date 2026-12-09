@@ -96,6 +96,11 @@ export function makePlayableDocument(game: Game) {
   const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   let html = game.files.find(f => f.path === game.entry)!.blob;
   return html.text().then(source => {
+    // Jogos "Site online": o link "Abrir em nova aba" passa para a barra do GameHub (a página avisa o endereço).
+    source = source.replace(/<a href="([^"]*)" target="_blank" rel="noopener">Não abre\? Abrir em nova aba<\/a>/, (_m, h: string) => {
+      const href = h.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+      return `<script>try{parent.postMessage({gh:"live",href:${JSON.stringify(href).replace(/</g, "\\u003c")}},"*")}catch(e){}</script>`;
+    });
     const baseDir = game.entry.includes("/") ? game.entry.slice(0, game.entry.lastIndexOf("/") + 1) : "";
     const resolve = (raw: string) => {
       if (/^(https?:|data:|blob:|#|\/\/)/i.test(raw)) return raw;
