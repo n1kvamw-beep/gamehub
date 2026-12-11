@@ -1,0 +1,24 @@
+{
+  "name": "gamehub-desktop",
+  "version": "1.0.0",
+  "description": "GameHub para Windows",
+  "main": "main.js",
+  "author": "GameHub",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.gamehub.desktop",
+    "productName": "GameHub",
+    "directories": { "buildResources": "build", "output": "dist" },
+    "files": ["main.js"],
+    "win": { "target": ["nsis", "portable"], "icon": "build/icon.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}

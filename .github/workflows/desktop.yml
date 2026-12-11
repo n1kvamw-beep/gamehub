@@ -1,0 +1,35 @@
+# Cria o instalador do GameHub para Windows (.exe).
+# Corre sozinho quando há alterações em desktop/, ou à mão em Actions > "GameHub Windows" > Run workflow.
+name: GameHub Windows
+on:
+  workflow_dispatch:
+  push:
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameHub-Windows
+          path: |
+            desktop/dist/*.exe
+      - name: Publicar em Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          name: GameHub para Windows
+          files: desktop/dist/*.exe
