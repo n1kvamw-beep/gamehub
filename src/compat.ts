@@ -6,7 +6,8 @@ export function uuid(): string {
   const c = crypto as Crypto & { randomUUID?: () => string };
   if (c.randomUUID) return c.randomUUID();
   const b = c.getRandomValues(new Uint8Array(16));
-  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
   const h = Array.from(b, (x: number) => x.toString(16).padStart(2, "0")).join("");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
@@ -25,7 +26,8 @@ function flexGapSupported() {
 function fixContainer(el: HTMLElement) {
   const cs = getComputedStyle(el);
   if (cs.display !== "flex" && cs.display !== "inline-flex") return;
-  const col = parseFloat(cs.columnGap) || 0, row = parseFloat(cs.rowGap) || 0;
+  const col = parseFloat(cs.columnGap) || 0,
+    row = parseFloat(cs.rowGap) || 0;
   if (!col && !row) return;
   const horizontal = cs.flexDirection.indexOf("row") === 0;
   const wrap = cs.flexWrap !== "nowrap";
@@ -34,11 +36,17 @@ function fixContainer(el: HTMLElement) {
     if (k.dataset.gf) return;
     k.dataset.gf = "1";
     const set = (prop: string, px: number) => {
-      if (px && parseFloat(getComputedStyle(k).getPropertyValue(prop)) === 0) k.style.setProperty(prop, px + "px");
+      if (px && parseFloat(getComputedStyle(k).getPropertyValue(prop)) === 0)
+        k.style.setProperty(prop, px + "px");
     };
     const last = i === kids.length - 1;
-    if (wrap) { if (!last) set("margin-right", col); set("margin-bottom", row); }
-    else if (i > 0) { if (horizontal) set("margin-left", col); else set("margin-top", row); }
+    if (wrap) {
+      if (!last) set("margin-right", col);
+      set("margin-bottom", row);
+    } else if (i > 0) {
+      if (horizontal) set("margin-left", col);
+      else set("margin-top", row);
+    }
   });
 }
 
@@ -53,12 +61,23 @@ export function installCompat() {
   let scheduled = false;
   const flush = () => {
     scheduled = false;
-    pending.forEach(n => { if (n.isConnected) { if (n.parentElement) fixContainer(n.parentElement); fixTree(n); } });
+    pending.forEach(n => {
+      if (n.isConnected) {
+        if (n.parentElement) fixContainer(n.parentElement);
+        fixTree(n);
+      }
+    });
     pending.clear();
   };
   new MutationObserver(records => {
-    for (const r of records) r.addedNodes.forEach(n => { if (n.nodeType === 1) pending.add(n as Element); });
-    if (!scheduled && pending.size) { scheduled = true; requestAnimationFrame(flush); }
+    for (const r of records)
+      r.addedNodes.forEach(n => {
+        if (n.nodeType === 1) pending.add(n as Element);
+      });
+    if (!scheduled && pending.size) {
+      scheduled = true;
+      requestAnimationFrame(flush);
+    }
   }).observe(document.body, { childList: true, subtree: true });
   fixTree(document.body);
 }

@@ -1,122 +1,298 @@
 <!doctype html>
 <html lang="pt">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>PlayStation 2</title>
-<style>
-  html,body{margin:0;height:100%;background:#000;color:#cfd2e3;font-family:system-ui,sans-serif;overflow:hidden}
-  #wrap{position:fixed;inset:0;display:grid;place-items:center}
-  canvas{max-width:100%;max-height:100%;aspect-ratio:4/3;background:#000;outline:0}
-  #msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:14px;line-height:1.6;pointer-events:none}
-  #msg.hide{display:none}
-  #fps{position:fixed;right:10px;top:8px;font:12px ui-monospace,monospace;color:#8a90a6;pointer-events:none}
-  #res{position:fixed;left:70px;top:8px;height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(236,240,238,.18);background:rgba(11,13,15,.7);color:#eceeed;font:13px system-ui,sans-serif}
-  #exit{position:fixed;left:10px;top:8px;height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(236,240,238,.18);background:rgba(11,13,15,.7);color:#eceeed;font:13px system-ui,sans-serif}
-</style>
-</head>
-<body>
-<div id="wrap"><canvas id="canvas" width="640" height="480" tabindex="0"></canvas></div>
-<button id="exit">Sair</button><button id="res"></button><div id="fps"></div>
-<div id="msg">A preparar o emulador…</div>
-<script>
-// Teclas enviadas pelo comando do telemóvel (PS2: Select = Backspace, L1 = 1, R1 = 8 no Play!).
-addEventListener("message", function (e) {
-  var d = e.data; if (!d || d.gh !== "key" || e.source !== window.parent) return;
-  var map = { KeyV: ["Backspace", "Backspace", 8], KeyQ: ["1", "Digit1", 49], KeyE: ["8", "Digit8", 56] }[d.code];
-  var key = map ? map[0] : d.key, code = map ? map[1] : d.code, kc = map ? map[2] : d.kc;
-  var ev = new KeyboardEvent(d.type === "u" ? "keyup" : "keydown", { key: key, code: code, bubbles: true, cancelable: true });
-  try { Object.defineProperty(ev, "keyCode", { get: function () { return kc; } }); Object.defineProperty(ev, "which", { get: function () { return kc; } }); } catch (x) {}
-  (document.getElementById("canvas") || document.body).dispatchEvent(ev);
-});
-document.getElementById("exit").onclick = function () { try { parent.postMessage({ gh: "exit" }, "*"); } catch (x) {} };
-</script>
-<script type="module">
-import Play from "/ps2/Play.js";
-const GAME_RE = /\.(iso|cso|chd|isz|bin|elf)$/i;
-// Lê um .zip sem o carregar todo: acha o ficheiro do jogo e devolve-o (sem compressão = fatia direta).
-async function unzipGame(blob) {
-  const u64 = (dv, o) => dv.getUint32(o, true) + dv.getUint32(o + 4, true) * 4294967296;
-  const tail = new DataView(await blob.slice(Math.max(0, blob.size - 70000)).arrayBuffer());
-  let e = -1;
-  for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { e = i; break; }
-  if (e < 0) throw new Error("ZIP inválido.");
-  let n = tail.getUint16(e + 10, true), cdSize = tail.getUint32(e + 12, true), cdOff = tail.getUint32(e + 16, true);
-  if (cdOff === 0xFFFFFFFF || n === 0xFFFF) {
-    if (e < 20 || tail.getUint32(e - 20, true) !== 0x07064b50) throw new Error("ZIP64 inválido.");
-    const d64 = new DataView(await blob.slice(u64(tail, e - 12), u64(tail, e - 12) + 56).arrayBuffer());
-    n = u64(d64, 32); cdSize = u64(d64, 40); cdOff = u64(d64, 48);
-  }
-  const cd = new DataView(await blob.slice(cdOff, cdOff + cdSize).arrayBuffer());
-  let best = null, o = 0;
-  for (let i = 0; i < n && o + 46 <= cd.byteLength && cd.getUint32(o, true) === 0x02014b50; i++) {
-    const method = cd.getUint16(o + 10, true), nl = cd.getUint16(o + 28, true), xl = cd.getUint16(o + 30, true), cl = cd.getUint16(o + 32, true);
-    let csize = cd.getUint32(o + 20, true), usize = cd.getUint32(o + 24, true), off = cd.getUint32(o + 42, true);
-    const name = new TextDecoder().decode(new Uint8Array(cd.buffer, o + 46, nl));
-    let x = o + 46 + nl; const xe = x + xl;
-    while (x + 4 <= xe) {
-      const id = cd.getUint16(x, true), sz = cd.getUint16(x + 2, true);
-      if (id === 1) { let q = x + 4; if (usize === 0xFFFFFFFF) { usize = u64(cd, q); q += 8; } if (csize === 0xFFFFFFFF) { csize = u64(cd, q); q += 8; } if (off === 0xFFFFFFFF) { off = u64(cd, q); } }
-      x += 4 + sz;
-    }
-    if (GAME_RE.test(name) && (!best || usize > best.usize)) best = { name, method, csize, usize, off };
-    o += 46 + nl + xl + cl;
-  }
-  if (!best) throw new Error("O ZIP não tem ISO, CSO, CHD, ISZ, BIN ou ELF.");
-  const lh = new DataView(await blob.slice(best.off, best.off + 30).arrayBuffer());
-  const start = best.off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
-  const raw = blob.slice(start, start + best.csize);
-  if (best.method === 0) return { name: best.name, blob: raw };
-  if (best.method === 8 && typeof DecompressionStream === "function") return { name: best.name, blob: await new Response(raw.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob() };
-  throw new Error("ZIP com compressão não suportada neste navegador.");
-}
-const msg = document.getElementById("msg");
-// Resolução do desenho: baixa (320x240) alivia o aparelho; normal (640x480) é mais nítida.
-const low = new URLSearchParams(location.search).get("res") !== "hi";
-const cv = document.getElementById("canvas");
-cv.width = low ? 320 : 640; cv.height = low ? 240 : 480;
-const rb = document.getElementById("res");
-rb.textContent = low ? "Qualidade: baixa" : "Qualidade: normal";
-rb.onclick = () => { const u = new URL(location.href); u.searchParams.set("res", low ? "hi" : "lo"); location.replace(u.toString()); };
-const fail = t => { msg.className = ""; msg.textContent = t; };
-const q = new URLSearchParams(location.search);
-const url = q.get("url"), ext = (q.get("ext") || "iso").toLowerCase(), name = (q.get("name") || "jogo").replace(/[^\w.-]+/g, "_");
-if (!url || !/^(https:|blob:)/i.test(url)) fail("Ficheiro do jogo em falta.");
-else if (!crossOriginIsolated) fail("Este navegador não permite o PS2 aqui (falta o isolamento de origem). Experimenta o Chrome ou o Firefox recentes.");
-else (async () => {
-  try {
-    msg.textContent = "A descarregar o jogo… (pode demorar nos ficheiros grandes)";
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("download " + res.status);
-    let blob = await res.blob();
-    let gameExt = ext;
-    if (ext === "zip") { msg.textContent = "A abrir o ZIP…"; const z = await unzipGame(blob); blob = z.blob; gameExt = z.name.split(".").pop().toLowerCase(); }
-    if (!/^(iso|cso|chd|isz|bin|elf)$/.test(gameExt)) throw new Error("Formato não suportado: ." + gameExt + ". Usa ISO, CSO, CHD, ISZ, BIN ou ELF.");
-    const file = new File([blob], name + "." + gameExt);
-    msg.textContent = "A iniciar o emulador…";
-    const base = location.origin + "/ps2/";
-    const mod = await Play({ locateFile: p => base + p, mainScriptUrlOrBlob: base + "Play.js", canvas: document.getElementById("canvas") });
-    mod.FS.mkdir("/work");
-    // Lê o disco por partes (sem o carregar todo para a memória do emulador).
-    mod.discImageDevice = {
-      file: null, doneFlag: false,
-      read(dst, off, len) { this.doneFlag = false; this.file.slice(off, off + len).arrayBuffer().then(b => { mod.HEAPU8.set(new Uint8Array(b), dst); this.doneFlag = true; }); },
-      getFileSize() { return this.file.size; },
-      isDone() { return this.doneFlag; },
-      setFile(f) { this.file = f; }
-    };
-    mod.ccall("initVm", "", [], []);
-    mod.discImageDevice.setFile(file);
-    if (gameExt === "elf") {
-      const data = new Uint8Array(await file.arrayBuffer());
-      const h = mod.FS.open(file.name, "w+"); mod.FS.write(h, data, 0, data.length, 0); mod.FS.close(h);
-      mod.bootElf(file.name);
-    } else mod.bootDiscImage(file.name);
-    msg.className = "hide";
-    document.getElementById("canvas").focus();
-    setInterval(() => { try { document.getElementById("fps").textContent = mod.getFrames() + " f/s"; mod.clearStats(); } catch (x) {} }, 1000);
-  } catch (e) { fail("Não foi possível iniciar o jogo de PS2. " + (e && e.message ? e.message : e)); }
-})();
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>PlayStation 2</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        color: #cfd2e3;
+        font-family: system-ui, sans-serif;
+        overflow: hidden;
+      }
+      #wrap {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+      }
+      canvas {
+        max-width: 100%;
+        max-height: 100%;
+        aspect-ratio: 4/3;
+        background: #000;
+        outline: 0;
+      }
+      #msg {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 24px;
+        font-size: 14px;
+        line-height: 1.6;
+        pointer-events: none;
+      }
+      #msg.hide {
+        display: none;
+      }
+      #fps {
+        position: fixed;
+        right: 10px;
+        top: 8px;
+        font:
+          12px ui-monospace,
+          monospace;
+        color: #8a90a6;
+        pointer-events: none;
+      }
+      #res {
+        position: fixed;
+        left: 70px;
+        top: 8px;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(236, 240, 238, 0.18);
+        background: rgba(11, 13, 15, 0.7);
+        color: #eceeed;
+        font:
+          13px system-ui,
+          sans-serif;
+      }
+      #exit {
+        position: fixed;
+        left: 10px;
+        top: 8px;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(236, 240, 238, 0.18);
+        background: rgba(11, 13, 15, 0.7);
+        color: #eceeed;
+        font:
+          13px system-ui,
+          sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="wrap"><canvas id="canvas" width="640" height="480" tabindex="0"></canvas></div>
+    <button id="exit">Sair</button><button id="res"></button>
+    <div id="fps"></div>
+    <div id="msg">A preparar o emulador…</div>
+    <script>
+      // Teclas enviadas pelo comando do telemóvel (PS2: Select = Backspace, L1 = 1, R1 = 8 no Play!).
+      addEventListener("message", function (e) {
+        var d = e.data;
+        if (!d || d.gh !== "key" || e.source !== window.parent) return;
+        var map = {
+          KeyV: ["Backspace", "Backspace", 8],
+          KeyQ: ["1", "Digit1", 49],
+          KeyE: ["8", "Digit8", 56],
+        }[d.code];
+        var key = map ? map[0] : d.key,
+          code = map ? map[1] : d.code,
+          kc = map ? map[2] : d.kc;
+        var ev = new KeyboardEvent(d.type === "u" ? "keyup" : "keydown", {
+          key: key,
+          code: code,
+          bubbles: true,
+          cancelable: true,
+        });
+        try {
+          Object.defineProperty(ev, "keyCode", {
+            get: function () {
+              return kc;
+            },
+          });
+          Object.defineProperty(ev, "which", {
+            get: function () {
+              return kc;
+            },
+          });
+        } catch (x) {}
+        (document.getElementById("canvas") || document.body).dispatchEvent(ev);
+      });
+      document.getElementById("exit").onclick = function () {
+        try {
+          parent.postMessage({ gh: "exit" }, "*");
+        } catch (x) {}
+      };
+    </script>
+    <script type="module">
+      import Play from "/ps2/Play.js";
+      const GAME_RE = /\.(iso|cso|chd|isz|bin|elf)$/i;
+      // Lê um .zip sem o carregar todo: acha o ficheiro do jogo e devolve-o (sem compressão = fatia direta).
+      async function unzipGame(blob) {
+        const u64 = (dv, o) => dv.getUint32(o, true) + dv.getUint32(o + 4, true) * 4294967296;
+        const tail = new DataView(await blob.slice(Math.max(0, blob.size - 70000)).arrayBuffer());
+        let e = -1;
+        for (let i = tail.byteLength - 22; i >= 0; i--)
+          if (tail.getUint32(i, true) === 0x06054b50) {
+            e = i;
+            break;
+          }
+        if (e < 0) throw new Error("ZIP inválido.");
+        let n = tail.getUint16(e + 10, true),
+          cdSize = tail.getUint32(e + 12, true),
+          cdOff = tail.getUint32(e + 16, true);
+        if (cdOff === 0xffffffff || n === 0xffff) {
+          if (e < 20 || tail.getUint32(e - 20, true) !== 0x07064b50) throw new Error("ZIP64 inválido.");
+          const d64 = new DataView(await blob.slice(u64(tail, e - 12), u64(tail, e - 12) + 56).arrayBuffer());
+          n = u64(d64, 32);
+          cdSize = u64(d64, 40);
+          cdOff = u64(d64, 48);
+        }
+        const cd = new DataView(await blob.slice(cdOff, cdOff + cdSize).arrayBuffer());
+        let best = null,
+          o = 0;
+        for (let i = 0; i < n && o + 46 <= cd.byteLength && cd.getUint32(o, true) === 0x02014b50; i++) {
+          const method = cd.getUint16(o + 10, true),
+            nl = cd.getUint16(o + 28, true),
+            xl = cd.getUint16(o + 30, true),
+            cl = cd.getUint16(o + 32, true);
+          let csize = cd.getUint32(o + 20, true),
+            usize = cd.getUint32(o + 24, true),
+            off = cd.getUint32(o + 42, true);
+          const name = new TextDecoder().decode(new Uint8Array(cd.buffer, o + 46, nl));
+          let x = o + 46 + nl;
+          const xe = x + xl;
+          while (x + 4 <= xe) {
+            const id = cd.getUint16(x, true),
+              sz = cd.getUint16(x + 2, true);
+            if (id === 1) {
+              let q = x + 4;
+              if (usize === 0xffffffff) {
+                usize = u64(cd, q);
+                q += 8;
+              }
+              if (csize === 0xffffffff) {
+                csize = u64(cd, q);
+                q += 8;
+              }
+              if (off === 0xffffffff) {
+                off = u64(cd, q);
+              }
+            }
+            x += 4 + sz;
+          }
+          if (GAME_RE.test(name) && (!best || usize > best.usize)) best = { name, method, csize, usize, off };
+          o += 46 + nl + xl + cl;
+        }
+        if (!best) throw new Error("O ZIP não tem ISO, CSO, CHD, ISZ, BIN ou ELF.");
+        const lh = new DataView(await blob.slice(best.off, best.off + 30).arrayBuffer());
+        const start = best.off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+        const raw = blob.slice(start, start + best.csize);
+        if (best.method === 0) return { name: best.name, blob: raw };
+        if (best.method === 8 && typeof DecompressionStream === "function")
+          return {
+            name: best.name,
+            blob: await new Response(raw.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob(),
+          };
+        throw new Error("ZIP com compressão não suportada neste navegador.");
+      }
+      const msg = document.getElementById("msg");
+      // Resolução do desenho: baixa (320x240) alivia o aparelho; normal (640x480) é mais nítida.
+      const low = new URLSearchParams(location.search).get("res") !== "hi";
+      const cv = document.getElementById("canvas");
+      cv.width = low ? 320 : 640;
+      cv.height = low ? 240 : 480;
+      const rb = document.getElementById("res");
+      rb.textContent = low ? "Qualidade: baixa" : "Qualidade: normal";
+      rb.onclick = () => {
+        const u = new URL(location.href);
+        u.searchParams.set("res", low ? "hi" : "lo");
+        location.replace(u.toString());
+      };
+      const fail = t => {
+        msg.className = "";
+        msg.textContent = t;
+      };
+      const q = new URLSearchParams(location.search);
+      const url = q.get("url"),
+        ext = (q.get("ext") || "iso").toLowerCase(),
+        name = (q.get("name") || "jogo").replace(/[^\w.-]+/g, "_");
+      if (!url || !/^(https:|blob:)/i.test(url)) fail("Ficheiro do jogo em falta.");
+      else if (!crossOriginIsolated)
+        fail(
+          "Este navegador não permite o PS2 aqui (falta o isolamento de origem). Experimenta o Chrome ou o Firefox recentes.",
+        );
+      else
+        (async () => {
+          try {
+            msg.textContent = "A descarregar o jogo… (pode demorar nos ficheiros grandes)";
+            const res = await fetch(url);
+            if (!res.ok) throw new Error("download " + res.status);
+            let blob = await res.blob();
+            let gameExt = ext;
+            if (ext === "zip") {
+              msg.textContent = "A abrir o ZIP…";
+              const z = await unzipGame(blob);
+              blob = z.blob;
+              gameExt = z.name.split(".").pop().toLowerCase();
+            }
+            if (!/^(iso|cso|chd|isz|bin|elf)$/.test(gameExt))
+              throw new Error("Formato não suportado: ." + gameExt + ". Usa ISO, CSO, CHD, ISZ, BIN ou ELF.");
+            const file = new File([blob], name + "." + gameExt);
+            msg.textContent = "A iniciar o emulador…";
+            const base = location.origin + "/ps2/";
+            const mod = await Play({
+              locateFile: p => base + p,
+              mainScriptUrlOrBlob: base + "Play.js",
+              canvas: document.getElementById("canvas"),
+            });
+            mod.FS.mkdir("/work");
+            // Lê o disco por partes (sem o carregar todo para a memória do emulador).
+            mod.discImageDevice = {
+              file: null,
+              doneFlag: false,
+              read(dst, off, len) {
+                this.doneFlag = false;
+                this.file
+                  .slice(off, off + len)
+                  .arrayBuffer()
+                  .then(b => {
+                    mod.HEAPU8.set(new Uint8Array(b), dst);
+                    this.doneFlag = true;
+                  });
+              },
+              getFileSize() {
+                return this.file.size;
+              },
+              isDone() {
+                return this.doneFlag;
+              },
+              setFile(f) {
+                this.file = f;
+              },
+            };
+            mod.ccall("initVm", "", [], []);
+            mod.discImageDevice.setFile(file);
+            if (gameExt === "elf") {
+              const data = new Uint8Array(await file.arrayBuffer());
+              const h = mod.FS.open(file.name, "w+");
+              mod.FS.write(h, data, 0, data.length, 0);
+              mod.FS.close(h);
+              mod.bootElf(file.name);
+            } else mod.bootDiscImage(file.name);
+            msg.className = "hide";
+            document.getElementById("canvas").focus();
+            setInterval(() => {
+              try {
+                document.getElementById("fps").textContent = mod.getFrames() + " f/s";
+                mod.clearStats();
+              } catch (x) {}
+            }, 1000);
+          } catch (e) {
+            fail("Não foi possível iniciar o jogo de PS2. " + (e && e.message ? e.message : e));
+          }
+        })();
+    </script>
+  </body>
 </html>

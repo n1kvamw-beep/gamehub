@@ -7,13 +7,27 @@ const BUCKET = "game-files";
 const META_KEY = "gamehub:remote-meta";
 
 type Row = {
-  id: string; name: string; description: string | null; category: string; genre: string;
-  platform: string; file_path: string; cover_path: string | null; is_public: boolean; created_at: string; restricted?: boolean | null; visibility?: string | null;
+  id: string;
+  name: string;
+  description: string | null;
+  category: string;
+  genre: string;
+  platform: string;
+  file_path: string;
+  cover_path: string | null;
+  is_public: boolean;
+  created_at: string;
+  restricted?: boolean | null;
+  visibility?: string | null;
 };
 type Meta = { favorite?: boolean; lastPlayed?: number; playCount?: number };
 
 function readMeta(): Record<string, Meta> {
-  try { return JSON.parse(localStorage.getItem(META_KEY) || "{}"); } catch { return {}; }
+  try {
+    return JSON.parse(localStorage.getItem(META_KEY) || "{}");
+  } catch {
+    return {};
+  }
 }
 // "Jogado recentemente" e contagem de partidas ficam neste navegador.
 export function setRemoteMeta(id: string, patch: Meta) {
@@ -21,7 +35,9 @@ export function setRemoteMeta(id: string, patch: Meta) {
     const all = readMeta();
     all[id] = { ...all[id], ...patch };
     localStorage.setItem(META_KEY, JSON.stringify(all));
-  } catch { /* sem armazenamento disponível */ }
+  } catch {
+    /* sem armazenamento disponível */
+  }
 }
 
 function publicUrl(path: string) {
@@ -48,7 +64,12 @@ export async function setFavorite(gameId: string, on: boolean) {
   const userId = await currentUserId();
   if (!userId) throw new Error("Entra na tua conta para guardar favoritos.");
   const { error } = on
-    ? await supabase.from("favorites").upsert({ user_id: userId, game_id: gameId }, { onConflict: "user_id,game_id", ignoreDuplicates: true })
+    ? await supabase
+        .from("favorites")
+        .upsert(
+          { user_id: userId, game_id: gameId },
+          { onConflict: "user_id,game_id", ignoreDuplicates: true },
+        )
     : await supabase.from("favorites").delete().eq("user_id", userId).eq("game_id", gameId);
   if (error) throw new Error(error.message);
 }
@@ -59,23 +80,35 @@ async function fetchStats(): Promise<Record<string, Stats>> {
   const { data, error } = await supabase.from("game_stats").select("game_id,plays,votes,avg_stars,comments");
   if (error) return {};
   const out: Record<string, Stats> = {};
-  for (const r of (data ?? []) as { game_id: string; plays: number | null; votes: number | null; avg_stars: number | null; comments: number | null }[]) {
-    out[r.game_id] = { plays: Number(r.plays ?? 0), votes: Number(r.votes ?? 0), avg: r.avg_stars == null ? null : Number(r.avg_stars), comments: Number(r.comments ?? 0) };
+  for (const r of (data ?? []) as {
+    game_id: string;
+    plays: number | null;
+    votes: number | null;
+    avg_stars: number | null;
+    comments: number | null;
+  }[]) {
+    out[r.game_id] = {
+      plays: Number(r.plays ?? 0),
+      votes: Number(r.votes ?? 0),
+      avg: r.avg_stars == null ? null : Number(r.avg_stars),
+      comments: Number(r.comments ?? 0),
+    };
   }
   return out;
 }
 
 function visOf(r: Row): Visibility {
-  return r.visibility === "family" || r.visibility === "private" || r.visibility === "public" ? r.visibility : (r.is_public ? "public" : "private");
+  return r.visibility === "family" || r.visibility === "private" || r.visibility === "public"
+    ? r.visibility
+    : r.is_public
+      ? "public"
+      : "private";
 }
 
 export async function fetchRemoteGames(): Promise<Game[]> {
   if (!supabase) return [];
   await r2Base();
-  const { data, error } = await supabase
-    .from("games")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const { data, error } = await supabase.from("games").select("*").order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   const meta = readMeta();
   const favs = await fetchFavoriteIds();
@@ -107,7 +140,9 @@ export async function remoteFileUrl(game: Game): Promise<string> {
   if (isR2Rom(game.remote.filePath)) return r2RomUrl(game.id);
   if (!game.remote.restricted) return publicUrl(game.remote.filePath);
   if (!supabase) throw new Error("O Supabase não está configurado.");
-  const { data, error } = await supabase.storage.from("rom-files").createSignedUrl(game.remote.filePath, 6 * 3600);
+  const { data, error } = await supabase.storage
+    .from("rom-files")
+    .createSignedUrl(game.remote.filePath, 6 * 3600);
   if (error || !data) throw new Error("Sem permissão para este jogo. Pede ao administrador para te aprovar.");
   return data.signedUrl;
 }

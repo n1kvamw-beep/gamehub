@@ -25,6 +25,28 @@ npm run preview
 - **GitHub:** importa repositórios públicos com ficheiros HTML através do ZIP da branch principal.
 - **URL:** importa um HTML ou ZIP remoto, se o servidor permitir CORS.
 
+## Mapa do código
+Onde fica cada coisa, para quem abrir o projeto pela primeira vez.
+
+**Interface (`src/`)**
+- `main.tsx` arranca a app; `App.tsx` é o ecrã principal (biblioteca, lançar jogo, barra do player).
+- `importer.ts` importa jogos (ZIP, HTML, ROM) e gera o documento que o iframe executa; `compat.ts` trata de navegadores antigos.
+- `db.ts` guarda jogos em IndexedDB; `supabase.ts`, `auth.ts`, `profile.ts`, `social.ts`, `activity.ts` ligam à conta e à parte social.
+- `r2.ts` e `fastfetch.ts` enviam e descarregam ficheiros grandes no Cloudflare R2.
+- Salas e comandos: `room.ts` (WebRTC), `PadHost.tsx` (anfitrião com comandos), `RoomGuest.tsx` (convidado), `OnlineHost.tsx`, `PadController.tsx`, `pad.ts` (mapa de teclas dos jogadores), `remote.ts`, `tvnav.ts`.
+- Painel de administração: `AdminPanel.tsx`, `AdminGames.tsx`, `AdminNews.tsx`, `AdminCharts.tsx`, `UsersPanel.tsx`, `StoragePanel.tsx`.
+- `styles.css` tem todo o estilo; os blocos no fim ("Polimento" e "Estilo novo: arcade noturno") têm prioridade sobre os anteriores.
+
+**Emuladores (`public/`)**
+- `emulator.html` corre consolas com o EmulatorJS; `msx.html` usa o WebMSX; `ps2.html` usa o Play! (pasta `ps2/`, não mexer nos ficheiros gerados).
+- `sw.js` é o service worker (rede primeiro, para a app atualizar sem limpar cache).
+
+**Servidor (`api/`)**
+- `r2.js` assina os envios para o R2, `meta.js` procura nome e capa, `push.js` envia notificações.
+- `supabase/` tem o SQL da base de dados.
+
+**Formatação:** `npx prettier --write .` (regras em `.prettierrc.json`).
+
 ## Persistência
 Os metadados e os ficheiros dos jogos ficam em IndexedDB no navegador e dispositivo atuais. Limpar os dados do site/aplicação pode apagar a biblioteca. Não existe sincronização entre dispositivos nesta versão.
 

@@ -24,8 +24,11 @@ async function api(body: unknown, auth = false) {
 // Endereço público do bucket (null = R2 não configurado). Fica em cache.
 export async function r2Base(): Promise<string | null> {
   if (base !== undefined) return base;
-  try { base = ((await api({ action: "config" })).publicUrl as string | null) ?? null; }
-  catch { return null; }
+  try {
+    base = ((await api({ action: "config" })).publicUrl as string | null) ?? null;
+  } catch {
+    return null;
+  }
   return base;
 }
 
@@ -34,9 +37,9 @@ export function r2PublicUrl(path: string) {
 }
 
 export type Progress = (done: number, total: number) => void;
-const PART = 32 * 1024 * 1024;     // tamanho de cada parte
-const PARALLEL = 4;                // partes enviadas ao mesmo tempo
-const BIG = 48 * 1024 * 1024;      // acima disto usa envio em partes
+const PART = 32 * 1024 * 1024; // tamanho de cada parte
+const PARALLEL = 4; // partes enviadas ao mesmo tempo
+const BIG = 48 * 1024 * 1024; // acima disto usa envio em partes
 
 // Envia uma parte com XHR (dá progresso em tempo real) e repete até 3 vezes se falhar.
 function putPart(url: string, blob: Blob, onBytes: (n: number) => void): Promise<void> {
@@ -46,10 +49,18 @@ function putPart(url: string, blob: Blob, onBytes: (n: number) => void): Promise
       const x = new XMLHttpRequest();
       let last = 0;
       x.open("PUT", url);
-      x.upload.onprogress = e => { onBytes(e.loaded - last); last = e.loaded; };
+      x.upload.onprogress = e => {
+        onBytes(e.loaded - last);
+        last = e.loaded;
+      };
       x.onload = () => (x.status >= 200 && x.status < 300 ? resolve() : retry(x.status));
       x.onerror = () => retry(0);
-      const retry = (code: number) => { onBytes(-last); last = 0; if (++tries < 3) setTimeout(go, 800 * tries); else reject(new Error(`Falha no envio de uma parte (${code}). Verifica a política CORS do bucket.`)); };
+      const retry = (code: number) => {
+        onBytes(-last);
+        last = 0;
+        if (++tries < 3) setTimeout(go, 800 * tries);
+        else reject(new Error(`Falha no envio de uma parte (${code}). Verifica a política CORS do bucket.`));
+      };
       x.send(blob);
     };
     go();
@@ -57,16 +68,22 @@ function putPart(url: string, blob: Blob, onBytes: (n: number) => void): Promise
 }
 
 async function r2PutMultipart(key: string, body: Blob, priv: boolean, onProgress?: Progress) {
-  const { uploadId } = await api({ action: "mp-create", key, private: priv }, true) as { uploadId: string };
+  const { uploadId } = (await api({ action: "mp-create", key, private: priv }, true)) as { uploadId: string };
   const count = Math.ceil(body.size / PART);
   let sent = 0;
-  const bump = (n: number) => { sent += n; onProgress?.(Math.max(0, Math.min(sent, body.size)), body.size); };
+  const bump = (n: number) => {
+    sent += n;
+    onProgress?.(Math.max(0, Math.min(sent, body.size)), body.size);
+  };
   let next = 1;
   try {
     const worker = async () => {
       while (next <= count) {
         const n = next++;
-        const { urls } = await api({ action: "mp-sign", key, private: priv, uploadId, parts: [n] }, true) as { urls: string[] };
+        const { urls } = (await api(
+          { action: "mp-sign", key, private: priv, uploadId, parts: [n] },
+          true,
+        )) as { urls: string[] };
         await putPart(urls[0], body.slice((n - 1) * PART, n * PART), bump);
       }
     };
@@ -78,11 +95,18 @@ async function r2PutMultipart(key: string, body: Blob, priv: boolean, onProgress
   }
 }
 
-export async function r2Put(key: string, body: Blob, contentType: string, priv = false, onProgress?: Progress) {
+export async function r2Put(
+  key: string,
+  body: Blob,
+  contentType: string,
+  priv = false,
+  onProgress?: Progress,
+) {
   if (body.size > BIG) return r2PutMultipart(key, body, priv, onProgress);
   const { url } = await api({ action: "sign", key, private: priv }, true);
   const res = await fetch(url as string, { method: "PUT", body, headers: { "Content-Type": contentType } });
-  if (!res.ok) throw new Error(`Falha no envio para o Cloudflare (${res.status}). Verifica a política CORS do bucket.`);
+  if (!res.ok)
+    throw new Error(`Falha no envio para o Cloudflare (${res.status}). Verifica a política CORS do bucket.`);
   onProgress?.(body.size, body.size);
 }
 
@@ -110,14 +134,21 @@ export async function r2Verify(key: string, size: number) {
 
 // Imagens de perfil (avatar/banner): guarda no R2 e devolve a chave "avatars/<id>/...".
 export async function r2PutImage(kind: "avatar" | "banner", blob: Blob): Promise<string> {
-  const { key, url } = await api({ action: "sign-image", kind, type: blob.type, size: blob.size }, true) as { key: string; url: string };
+  const { key, url } = (await api(
+    { action: "sign-image", kind, type: blob.type, size: blob.size },
+    true,
+  )) as { key: string; url: string };
   const res = await fetch(url, { method: "PUT", body: blob, headers: { "Content-Type": blob.type } });
   if (!res.ok) throw new Error(`Falha no envio da imagem (${res.status}).`);
   return key;
 }
 
 export async function r2DeleteImage(key: string) {
-  try { await api({ action: "delete-image", key }, true); } catch { /* a imagem antiga pode já não existir */ }
+  try {
+    await api({ action: "delete-image", key }, true);
+  } catch {
+    /* a imagem antiga pode já não existir */
+  }
 }
 
 // Endereço de uma imagem de perfil já guardada (precisa de r2Base() carregado).
@@ -126,7 +157,11 @@ export function imageUrl(key?: string | null) {
 }
 
 export type UsageGroup = Record<string, { bytes: number; count: number }>;
-export type R2Usage = { limitBytes: number; files: UsageGroup; roms: UsageGroup & { error?: never } | { error: string } };
+export type R2Usage = {
+  limitBytes: number;
+  files: UsageGroup;
+  roms: (UsageGroup & { error?: never }) | { error: string };
+};
 
 // Espaço usado no Cloudflare (só admin).
 export async function r2Usage(): Promise<R2Usage> {

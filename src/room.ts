@@ -4,7 +4,15 @@ export const roomChannel = (code: string) => `gamehub-room-${code.trim().toUpper
 export const ROOM_EVENT = "r";
 export const ICE: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
-  { urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turns:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" },
+  {
+    urls: [
+      "turn:openrelay.metered.ca:80",
+      "turn:openrelay.metered.ca:443",
+      "turns:openrelay.metered.ca:443?transport=tcp",
+    ],
+    username: "openrelayproject",
+    credential: "openrelayproject",
+  },
 ];
 export type RoomMsg =
   | { t: "join"; id: string }

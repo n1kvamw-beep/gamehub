@@ -6,4 +6,10 @@ import Tour from "./Tour";
 import "./styles.css";
 import { installCompat } from "./compat";
 installCompat();
-ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><App /><Intro /><Tour /></React.StrictMode>);
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <App />
+    <Intro />
+    <Tour />
+  </React.StrictMode>,
+);

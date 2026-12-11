@@ -1,7 +1,8 @@
 // Navegação no site com o comando: move o foco entre botões/links e clica.
 export type Dir = "up" | "down" | "left" | "right";
 
-const SELECTOR = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+const SELECTOR =
+  'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 // Se houver uma janela aberta (login, editar jogo, código do comando), a navegação fica presa lá dentro.
 function scope(): ParentNode {
@@ -17,7 +18,10 @@ function visible(el: Element) {
 }
 
 const items = () => [...scope().querySelectorAll<HTMLElement>(SELECTOR)].filter(visible);
-const center = (el: Element) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+const center = (el: Element) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
 
 export function moveFocus(dir: Dir) {
   const list = items();
@@ -29,19 +33,26 @@ export function moveFocus(dir: Dir) {
     return;
   }
   const c = center(cur);
-  let best: HTMLElement | null = null, bestScore = Infinity;
+  let best: HTMLElement | null = null,
+    bestScore = Infinity;
   for (const el of list) {
     if (el === cur) continue;
     const p = center(el);
-    const dx = p.x - c.x, dy = p.y - c.y;
+    const dx = p.x - c.x,
+      dy = p.y - c.y;
     const main = dir === "up" ? -dy : dir === "down" ? dy : dir === "left" ? -dx : dx;
     if (main < 4) continue;
     const side = dir === "up" || dir === "down" ? Math.abs(dx) : Math.abs(dy);
     const score = main + side * 2.5;
-    if (score < bestScore) { best = el; bestScore = score; }
+    if (score < bestScore) {
+      best = el;
+      bestScore = score;
+    }
   }
-  if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); }
-  else window.scrollBy({ top: dir === "down" ? 160 : dir === "up" ? -160 : 0, behavior: "smooth" });
+  if (best) {
+    best.focus({ preventScroll: true });
+    best.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  } else window.scrollBy({ top: dir === "down" ? 160 : dir === "up" ? -160 : 0, behavior: "smooth" });
 }
 
 export function clickFocused() {
