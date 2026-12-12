@@ -1285,7 +1285,7 @@ export default function App() {
                     value={authPass}
                     onChange={e => setAuthPass(e.target.value)}
                     autoComplete={authMode === "login" ? "current-password" : "new-password"}
-                    placeholder="••••••••"
+                    placeholder={authMode === "login" ? "••••••••" : "8+ com Aa, número e símbolo"}
                   />
                 </label>
               </div>

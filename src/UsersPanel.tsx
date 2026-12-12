@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Trash2, KeyRound, ShieldCheck, ShieldOff } from "lucide-react";
 import { supabase } from "./supabase";
+import { passwordProblem } from "./auth";
 
 type Member = { id: string; username: string; role: string; approved: boolean };
 type Usage = { plays: number; games: number; last: string | null };
@@ -89,10 +90,13 @@ export default function UsersPanel({ meId }: { meId: string }) {
     );
   };
   const resetPassword = (m: Member) => {
-    const pwd = prompt(`Nova senha para "${m.username}" (mínimo 8 caracteres):`);
+    const pwd = prompt(
+      `Nova senha para "${m.username}" (8+ caracteres com minúscula, maiúscula, número e símbolo):`,
+    );
     if (!pwd) return;
-    if (pwd.length < 8) {
-      setError("A senha deve ter pelo menos 8 caracteres.");
+    const weak = passwordProblem(pwd);
+    if (weak) {
+      setError(weak);
       return;
     }
     return act(

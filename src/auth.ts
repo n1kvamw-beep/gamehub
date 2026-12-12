@@ -29,9 +29,23 @@ export async function signIn(username: string, password: string) {
     throw new Error(/invalid login/i.test(error.message) ? "Utilizador ou senha errados." : error.message);
 }
 
+/** Regras de senha (iguais às do Supabase): 8+ caracteres com minúscula, maiúscula, número e símbolo. Devolve o erro em português ou "" se estiver boa. */
+export function passwordProblem(password: string): string {
+  if (password.length < 8) return "A senha deve ter pelo menos 8 caracteres.";
+  if (
+    !/[a-z]/.test(password) ||
+    !/[A-Z]/.test(password) ||
+    !/\d/.test(password) ||
+    !/[^A-Za-z0-9]/.test(password)
+  )
+    return "A senha precisa de letra minúscula, maiúscula, número e símbolo (por exemplo !, ? ou #).";
+  return "";
+}
+
 export async function signUp(username: string, password: string) {
   checkName(username);
-  if (password.length < 8) throw new Error("A senha deve ter pelo menos 8 caracteres.");
+  const weak = passwordProblem(password);
+  if (weak) throw new Error(weak);
   const { data, error } = await need().auth.signUp({ email: toEmail(username), password });
   if (error) throw new Error(/already/i.test(error.message) ? "Esse utilizador já existe." : error.message);
   if (!data.session)
