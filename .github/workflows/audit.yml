@@ -1,0 +1,14 @@
+# Verifica falhas de segurança conhecidas nas dependências (corre à mão ou todas as semanas).
+name: Auditoria de dependências
+on:
+  workflow_dispatch:
+  schedule: [{ cron: "0 8 * * 1" }]
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm audit --omit=dev || true
+      - run: npm audit --omit=dev --audit-level=high
