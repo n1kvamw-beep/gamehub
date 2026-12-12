@@ -105,7 +105,7 @@ export default function PadHost({ code, frame, show, onHide, inGame, emulator, o
         <div className={`pad-status ${connected ? "ok" : ""}`}>
           {connected
             ? `✓ ${players.length > 1 ? `Jogadores ligados: ${players.join(", ")}` : "Telemóvel ligado"}. Outros telemóveis podem entrar com o mesmo código (até ${MAX_PLAYERS} jogadores). Fecha esta janela com B.`
-            : "À espera do telemóvel..."}
+            : "À espera do telemóvel…"}
         </div>
       </div>
     </div>

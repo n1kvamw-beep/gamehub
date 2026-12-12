@@ -115,7 +115,7 @@ export default function GameSocial({ game, user, onNeedLogin, onChanged, onOpenP
           maxLength={500}
           value={text}
           onChange={e => setText(e.target.value)}
-          placeholder={user ? "Escreve um comentário..." : "Entra na tua conta para comentar"}
+          placeholder={user ? "Escreve um comentário…" : "Entra na tua conta para comentar"}
           onFocus={() => {
             if (!user) onNeedLogin();
           }}

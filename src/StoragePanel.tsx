@@ -46,7 +46,7 @@ export default function StoragePanel({
       <div className="info-panel">
         <div>
           <small>CLOUDFLARE R2</small>
-          <strong>{ready === null ? "A verificar..." : ready ? "Ligado" : "Não configurado"}</strong>
+          <strong>{ready === null ? "A verificar…" : ready ? "Ligado" : "Não configurado"}</strong>
         </div>
         <div>
           <small>NO CLOUDFLARE</small>
@@ -83,7 +83,7 @@ export default function StoragePanel({
       )}
       <button className="primary-btn" disabled={busy || !ready || pending.length === 0} onClick={run}>
         <CloudUpload size={17} />
-        {busy ? "A migrar..." : `Migrar ${pending.length} jogo(s)`}
+        {busy ? "A migrar…" : `Migrar ${pending.length} jogo(s)`}
       </button>
       <div className="comment-list">
         {log.map((l, i) => (

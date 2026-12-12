@@ -64,7 +64,7 @@ export default function PeoplePanel({ user, onNeedLogin, onOpenProfile }: Props)
           autoFocus
           value={q}
           onChange={e => setQ(e.target.value)}
-          placeholder="Pesquisar por nome ou utilizador..."
+          placeholder="Pesquisar por nome ou utilizador…"
           maxLength={40}
         />
       </div>

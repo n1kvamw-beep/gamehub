@@ -315,7 +315,7 @@ export default function App() {
     setMetaMsg("A procurar nome e capa…");
     const m = await lookupMeta(rom.path, platform);
     if (!m) {
-      setMetaMsg("Não encontrei capa — escolhe a imagem manualmente.");
+      setMetaMsg("Não encontrei capa. Escolhe a imagem manualmente.");
       setForm(f => (onlyEmpty && f.name ? f : { ...f, name: cleanName(rom.path) }));
       return;
     }
@@ -662,7 +662,7 @@ export default function App() {
               <button
                 className="icon-btn"
                 onClick={() => window.open(liveHref, "_blank", "noopener")}
-                title="Não abre? Abrir em nova aba"
+                title="Não abre? Abrir num novo separador"
               >
                 <ExternalLink />
               </button>
@@ -820,11 +820,7 @@ export default function App() {
             />
             <label className="search-box">
               <Search size={17} />
-              <input
-                placeholder="Pesquisar jogos..."
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-              />
+              <input placeholder="Pesquisar jogos…" value={query} onChange={e => setQuery(e.target.value)} />
               <kbd>⌘ K</kbd>
             </label>
             {isAdmin && (
@@ -972,7 +968,7 @@ export default function App() {
                     <p>
                       {lastGame
                         ? `Último jogo: ${lastGame.name}.`
-                        : "Importa os teus projetos e joga diretamente no navegador."}
+                        : "Importa os teus jogos e joga logo aqui."}
                     </p>
                     {lastGame ? (
                       <button
@@ -1311,7 +1307,7 @@ export default function App() {
                   className="primary-btn"
                   disabled={authBusy || !authName.trim() || !authPass}
                 >
-                  {authBusy ? "A aguardar..." : authMode === "login" ? "Entrar" : "Criar conta"}
+                  {authBusy ? "A aguardar…" : authMode === "login" ? "Entrar" : "Criar conta"}
                 </button>
               </div>
             </form>
@@ -1390,7 +1386,7 @@ export default function App() {
                 </div>
                 <strong>
                   {busy
-                    ? "A processar ficheiros..."
+                    ? "A processar ficheiros…"
                     : pendingFiles.length
                       ? `${pendingFiles.length} ficheiros selecionados`
                       : editing
@@ -1455,7 +1451,7 @@ export default function App() {
                 <small>
                   {pendingFiles.length
                     ? "Link pronto. Confirma o nome e clica em guardar."
-                    : "O jogo abre dentro do GameHub. Alguns sites não permitem — nesse caso aparece o botão para abrir noutra aba."}
+                    : "O jogo abre dentro do GameHub. Alguns sites não permitem. Nesse caso aparece o botão para abrir noutro separador."}
                 </small>
               </div>
             )}
@@ -1507,7 +1503,7 @@ export default function App() {
                   rows={2}
                   value={form.description}
                   onChange={e => setForm({ ...form, description: e.target.value })}
-                  placeholder="Descreve brevemente o teu jogo..."
+                  placeholder="Descreve brevemente o teu jogo…"
                 />
               </label>
               <label>
@@ -1603,7 +1599,7 @@ export default function App() {
                 </span>
               )}
               <button className="primary-btn" disabled={busy} onClick={saveGame}>
-                {busy ? "A guardar..." : editing ? "Guardar alterações" : "Adicionar à biblioteca"}
+                {busy ? "A guardar…" : editing ? "Guardar alterações" : "Adicionar à biblioteca"}
               </button>
             </div>
           </div>

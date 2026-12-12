@@ -7,7 +7,7 @@ const slides = [
     Icon: Gamepad2,
     color: "#2fc977",
     title: "Bem-vindo ao GameHub",
-    text: "A tua biblioteca de jogos, sempre à mão — diretamente no navegador, sem instalar nada.",
+    text: "A tua biblioteca de jogos, no navegador e sem instalar nada.",
   },
   {
     Icon: Joystick,
