@@ -835,7 +835,7 @@ export default function App() {
                 setAuthError("Entra na tua conta para receber notificações.");
               }}
             />
-            <label className="search-box">
+            <label className={query ? "search-box search-expand open" : "search-box search-expand"}>
               <Search size={17} />
               <input
                 ref={searchInput}
