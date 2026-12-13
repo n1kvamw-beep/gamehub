@@ -110,7 +110,7 @@ export default function RoomGuest({ initialCode, onExit }: { initialCode: string
   if (!code)
     return (
       <main className="pad-page pad-join">
-        <button className="icon-btn" onClick={onExit}>
+        <button className="icon-btn" onClick={onExit} aria-label="Voltar">
           <ArrowLeft />
         </button>
         <h1>Entrar numa sala</h1>

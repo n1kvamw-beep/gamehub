@@ -72,8 +72,8 @@ export default function AdminGames({ games, onEdit, onChanged }: Props) {
     <div className="access-panel">
       <h2>Jogos</h2>
       <div className="games-toolbar">
-        <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Pesquisar jogo..." />
-        <select value={filter} onChange={e => setFilter(e.target.value as "all" | Visibility)}>
+        <input value={query} onChange={e => setQuery(e.target.value)} aria-label="Pesquisar jogo" placeholder="Pesquisar jogo…" />
+        <select aria-label="Filtrar por visibilidade" value={filter} onChange={e => setFilter(e.target.value as "all" | Visibility)}>
           <option value="all">Todos</option>
           {(Object.keys(LABELS) as Visibility[]).map(v => (
             <option key={v} value={v}>
@@ -85,7 +85,7 @@ export default function AdminGames({ games, onEdit, onChanged }: Props) {
       {picked.size > 0 && (
         <div className="bulk-bar">
           <b>{picked.size} selecionados</b>
-          <select value={bulk} onChange={e => setBulk(e.target.value as Visibility)}>
+          <select aria-label="Visibilidade em massa" value={bulk} onChange={e => setBulk(e.target.value as Visibility)}>
             {(Object.keys(LABELS) as Visibility[]).map(v => (
               <option key={v} value={v}>
                 {LABELS[v]}
@@ -142,6 +142,7 @@ export default function AdminGames({ games, onEdit, onChanged }: Props) {
                 </td>
                 <td>
                   <select
+                    aria-label={`Visibilidade de ${g.name}`}
                     value={visOf(g)}
                     disabled={busy}
                     onChange={e => changeOne(g, e.target.value as Visibility)}

@@ -90,7 +90,7 @@ export default function PadHost({ code, frame, show, onHide, inGame, emulator, o
   return (
     <div className="pad-overlay" onClick={onHide}>
       <div className="pad-card" onClick={e => e.stopPropagation()}>
-        <button className="icon-btn pad-close" onClick={onHide} title="Fechar">
+        <button className="icon-btn pad-close" aria-label="Fechar" onClick={onHide} title="Fechar">
           <X />
         </button>
         <Smartphone size={34} />

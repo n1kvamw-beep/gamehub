@@ -4003,3 +4003,37 @@ body {
     transition: none;
   }
 }
+
+/* Acessibilidade e toque (Web Interface Guidelines) */
+html {
+  color-scheme: dark;
+}
+button,
+a,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+:where(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid #2fc977;
+  outline-offset: 2px;
+}
+.search-box:focus-within {
+  outline: 2px solid #2fc977;
+  outline-offset: 2px;
+}
+.search-box input:focus-visible {
+  outline: none;
+}
+.modal,
+.modal-backdrop,
+.news-panel,
+.pad-card {
+  overscroll-behavior: contain;
+}
+h1,
+h2 {
+  text-wrap: balance;
+}

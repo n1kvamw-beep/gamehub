@@ -80,7 +80,7 @@ export default function OnlineHost({
   return (
     <div className="pad-overlay" onClick={onHide}>
       <div className="pad-card" onClick={e => e.stopPropagation()}>
-        <button className="icon-btn pad-close" onClick={onHide} title="Fechar">
+        <button className="icon-btn pad-close" aria-label="Fechar" onClick={onHide} title="Fechar">
           <X />
         </button>
         <Globe size={34} />

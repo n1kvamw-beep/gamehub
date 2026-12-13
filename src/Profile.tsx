@@ -87,7 +87,7 @@ export default function ProfilePanel({
   if (state === "loading")
     return (
       <section className="content">
-        <p>A carregar perfil...</p>
+        <p>A carregar perfil…</p>
       </section>
     );
   if (!p)

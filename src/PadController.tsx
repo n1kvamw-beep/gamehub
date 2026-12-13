@@ -127,7 +127,7 @@ export default function PadController({ initialCode, onExit, onShowTv, top, defa
   if (!code)
     return (
       <main className="pad-page pad-join">
-        <button className="icon-btn" onClick={onExit}>
+        <button className="icon-btn" onClick={onExit} aria-label="Voltar">
           <ArrowLeft />
         </button>
         <h1>Comando</h1>
@@ -135,6 +135,8 @@ export default function PadController({ initialCode, onExit, onShowTv, top, defa
           Na TV, abre um jogo e carrega em <strong>Comando</strong>. Escreve aqui o código que aparecer.
         </p>
         <input
+          aria-label="Código do comando"
+          spellCheck={false}
           value={input}
           maxLength={5}
           autoCapitalize="characters"
@@ -156,11 +158,11 @@ export default function PadController({ initialCode, onExit, onShowTv, top, defa
   return (
     <main className={`pad-page pad-live${top ? " pad-over" : ""}`}>
       <div className="pad-top">
-        <button className="icon-btn" onClick={() => setCode("")}>
+        <button className="icon-btn" onClick={() => setCode("")} aria-label="Voltar">
           <ArrowLeft />
         </button>
         <span className={online ? "pad-on" : "pad-off"}>
-          {online ? `J${player} · ${code}` : "A ligar..."}
+          {online ? `J${player} · ${code}` : "A ligar…"}
         </span>
         <span style={{ marginLeft: "auto" }}>
           <Btn b="home" label="⌂" cls="small home" />

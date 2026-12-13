@@ -117,7 +117,7 @@ export default function ActivityPanel() {
       <div className="remind-card">
         <label>
           Sem jogar há{" "}
-          <select value={days} onChange={e => setDays(Number(e.target.value))}>
+          <select aria-label="Dias sem jogar" value={days} onChange={e => setDays(Number(e.target.value))}>
             {[3, 7, 14, 30, 60].map(d => (
               <option key={d} value={d}>
                 {d} dias
@@ -130,8 +130,9 @@ export default function ActivityPanel() {
             ? "A contar…"
             : `${count} ${count === 1 ? "pessoa recebe" : "pessoas recebem"} (só quem ativou os avisos).`}
         </small>
-        <input value={rTitle} maxLength={80} onChange={e => setRTitle(e.target.value)} placeholder="Título" />
+        <input aria-label="Título do lembrete" value={rTitle} maxLength={80} onChange={e => setRTitle(e.target.value)} placeholder="Título" />
         <textarea
+          aria-label="Texto do lembrete"
           rows={2}
           value={rBody}
           maxLength={160}

@@ -95,7 +95,7 @@ export default function ProfileEditor({ profile, onClose, onSaved }: Props) {
             <div className="eyebrow">O TEU PERFIL</div>
             <h2>Personalizar perfil</h2>
           </div>
-          <button className="icon-btn" onClick={onClose}>
+          <button className="icon-btn" onClick={onClose} aria-label="Fechar">
             <X />
           </button>
         </div>
@@ -188,7 +188,7 @@ export default function ProfileEditor({ profile, onClose, onSaved }: Props) {
               value={pronouns}
               maxLength={20}
               onChange={e => setPronouns(e.target.value)}
-              placeholder="ele/dele, ela/dela..."
+              placeholder="ele/dele, ela/dela…"
             />
           </label>
           <label className="full">
@@ -207,7 +207,7 @@ export default function ProfileEditor({ profile, onClose, onSaved }: Props) {
               maxLength={300}
               value={bio}
               onChange={e => setBio(e.target.value)}
-              placeholder="Conta um pouco sobre ti..."
+              placeholder="Conta um pouco sobre ti…"
             />
           </label>
           <div className="full pe-colors">
@@ -240,7 +240,7 @@ export default function ProfileEditor({ profile, onClose, onSaved }: Props) {
         <div className="modal-footer">
           <span>As imagens são cortadas ao centro e comprimidas.</span>
           <button className="primary-btn" disabled={busy} onClick={save}>
-            {busy ? "A guardar..." : "Guardar perfil"}
+            {busy ? "A guardar…" : "Guardar perfil"}
           </button>
         </div>
       </div>

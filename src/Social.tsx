@@ -96,6 +96,7 @@ export default function GameSocial({ game, user, onNeedLogin, onChanged, onOpenP
             onMouseEnter={() => setHover(n)}
             onClick={() => rate(n)}
             title={`${n} estrelas`}
+            aria-label={`${n} estrelas`}
           >
             <Star size={24} fill={n <= shown ? "currentColor" : "none"} />
           </button>
@@ -111,6 +112,8 @@ export default function GameSocial({ game, user, onNeedLogin, onChanged, onOpenP
       </div>
       <form className="comment-form" onSubmit={submit}>
         <textarea
+          aria-label="Comentário"
+          name="comment"
           rows={2}
           maxLength={500}
           value={text}
@@ -126,7 +129,7 @@ export default function GameSocial({ game, user, onNeedLogin, onChanged, onOpenP
         </button>
       </form>
       {error && (
-        <div className="form-error">
+        <div className="form-error" role="alert">
           <span>{error}</span>
         </div>
       )}
@@ -142,7 +145,7 @@ export default function GameSocial({ game, user, onNeedLogin, onChanged, onOpenP
               <p>{c.body}</p>
             </div>
             {(user?.id === c.user_id || user?.role === "admin") && (
-              <button className="icon-btn" title="Apagar" onClick={() => remove(c)}>
+              <button className="icon-btn" title="Apagar" aria-label="Apagar comentário" onClick={() => remove(c)}>
                 <Trash2 size={15} />
               </button>
             )}

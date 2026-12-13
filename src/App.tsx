@@ -637,7 +637,7 @@ export default function App() {
     return (
       <main className="player-page">
         <header className="player-bar">
-          <button className="icon-btn" onClick={backToLibrary} title="Voltar">
+          <button className="icon-btn" onClick={backToLibrary} aria-label="Voltar" title="Voltar">
             <ArrowLeft />
           </button>
           <div className="player-title">
@@ -755,7 +755,7 @@ export default function App() {
           <span>
             Game<span>Hub</span>
           </span>
-          <button className="mobile-close icon-btn" onClick={() => setMobileNav(false)}>
+          <button className="mobile-close icon-btn" aria-label="Fechar menu" onClick={() => setMobileNav(false)}>
             <X />
           </button>
         </div>
@@ -797,6 +797,7 @@ export default function App() {
               <button
                 className="icon-btn"
                 title="Sair"
+                aria-label="Sair"
                 onClick={() => {
                   signOut();
                 }}
@@ -804,7 +805,7 @@ export default function App() {
                 <LogOut size={17} />
               </button>
             ) : (
-              <button className="icon-btn" title="Entrar" onClick={openAuth}>
+              <button className="icon-btn" title="Entrar" aria-label="Entrar" onClick={openAuth}>
                 <LogIn size={17} />
               </button>
             )}
@@ -814,7 +815,7 @@ export default function App() {
       {mobileNav && <div className="scrim" onClick={() => setMobileNav(false)} />}
       <main className="main-area">
         <header className="topbar">
-          <button className="mobile-menu icon-btn" onClick={() => setMobileNav(true)}>
+          <button className="mobile-menu icon-btn" aria-label="Abrir menu" onClick={() => setMobileNav(true)}>
             <Menu />
           </button>
           <div className="breadcrumbs">
@@ -840,6 +841,9 @@ export default function App() {
               <input
                 ref={searchInput}
                 placeholder="Pesquisar jogos…"
+                aria-label="Pesquisar jogos"
+                name="search"
+                autoComplete="off"
                 value={query}
                 onChange={e => search(e.target.value)}
               />
@@ -861,7 +865,7 @@ export default function App() {
             <div className="detail-hero">
               <div className="detail-cover">
                 {selected.cover ? (
-                  <img src={selected.cover} />
+                  <img src={selected.cover} alt={`Capa de ${selected.name}`} />
                 ) : (
                   <div className="cover-placeholder large">
                     <Gamepad2 size={55} />
@@ -1191,7 +1195,7 @@ export default function App() {
                   <div className="filter-row">
                     <label className="filter-select">
                       Género{" "}
-                      <select value={genre} onChange={e => setGenre(e.target.value)}>
+                      <select aria-label="Género" value={genre} onChange={e => setGenre(e.target.value)}>
                         <option>Todos</option>
                         {[
                           "Ação",
@@ -1210,7 +1214,7 @@ export default function App() {
                     </label>
                     <label className="filter-select">
                       Ordenar por{" "}
-                      <select value={sort} onChange={e => setSort(e.target.value)}>
+                      <select aria-label="Ordenar" value={sort} onChange={e => setSort(e.target.value)}>
                         <option value="newest">Mais recentes</option>
                         <option value="oldest">Mais antigos</option>
                         <option value="name">Nome (A–Z)</option>
@@ -1281,7 +1285,7 @@ export default function App() {
                 <div className="eyebrow">{authMode === "login" ? "ÁREA DE MEMBROS" : "NOVA CONTA"}</div>
                 <h2>{authMode === "login" ? "Entrar" : "Criar conta"}</h2>
               </div>
-              <button className="icon-btn" onClick={() => setAuthOpen(false)}>
+              <button className="icon-btn" onClick={() => setAuthOpen(false)} aria-label="Fechar">
                 <X />
               </button>
             </div>
@@ -1293,6 +1297,8 @@ export default function App() {
                     value={authName}
                     onChange={e => setAuthName(e.target.value)}
                     autoComplete="username"
+                    name="username"
+                    spellCheck={false}
                     placeholder="o_teu_nome"
                   />
                 </label>
@@ -1300,6 +1306,7 @@ export default function App() {
                   Senha
                   <input
                     type="password"
+                    name="password"
                     value={authPass}
                     onChange={e => setAuthPass(e.target.value)}
                     autoComplete={authMode === "login" ? "current-password" : "new-password"}
@@ -1349,7 +1356,7 @@ export default function App() {
                 <div className="eyebrow">{editing ? "PERSONALIZAR" : "EXPANDIR A COLEÇÃO"}</div>
                 <h2>{editing ? "Editar jogo" : "Adicionar novo jogo"}</h2>
               </div>
-              <button className="icon-btn" onClick={() => setModal(false)}>
+              <button className="icon-btn" onClick={() => setModal(false)} aria-label="Fechar">
                 <X />
               </button>
             </div>
@@ -1386,7 +1393,18 @@ export default function App() {
               </div>
             )}
             {(editing || importMode === "files") && (
-              <div className="upload-zone" onClick={() => fileInput.current?.click()}>
+              <div
+                className="upload-zone"
+                role="button"
+                tabIndex={0}
+                onClick={() => fileInput.current?.click()}
+                onKeyDown={e => {
+                  if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    fileInput.current?.click();
+                  }
+                }}
+              >
                 <input
                   ref={fileInput}
                   type="file"
@@ -1594,7 +1612,7 @@ export default function App() {
                       }
                     }}
                   />
-                  {cover && <img src={cover} />}
+                  {cover && <img src={cover} alt="Pré-visualização da capa" />}
                 </div>
               </label>
             </div>
@@ -1667,7 +1685,7 @@ function GameCard({ game, onOpen, onFavorite }: { game: Game; onOpen: () => void
     <article className="game-card">
       <button className="card-cover" onClick={onOpen}>
         {game.cover ? (
-          <img src={game.cover} />
+          <img src={game.cover} alt="" loading="lazy" decoding="async" />
         ) : (
           <div className="cover-placeholder">
             <Gamepad2 size={35} />
