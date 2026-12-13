@@ -253,17 +253,34 @@ export default function App() {
     [playUrl, blobUrls],
   );
 
+  const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && searchInput.current) {
+        e.preventDefault();
+        searchInput.current.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  function search(value: string) {
+    setQuery(value);
+    if (value.trim() && !["library", "favorites", "recent"].includes(view)) setView("library");
+  }
   const filtered = useMemo(() => {
+    // Ignora maiúsculas e acentos ("acao" encontra "Ação").
+    const norm = (s: string) =>
+      s
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    const q = norm(query.trim());
     let list = [...games];
     if (view === "favorites") list = list.filter(g => g.favorite);
     if (view === "recent")
       list = list.filter(g => g.lastPlayed).sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
-    if (query.trim())
-      list = list.filter(
-        g =>
-          g.name.toLowerCase().includes(query.toLowerCase()) ||
-          g.description.toLowerCase().includes(query.toLowerCase()),
-      );
+    if (q) list = list.filter(g => norm(g.name).includes(q) || norm(g.description || "").includes(q));
     if (genre !== "Todos") list = list.filter(g => g.genre === genre);
     if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name));
     if (sort === "oldest") list.sort((a, b) => a.addedAt - b.addedAt);
@@ -820,7 +837,12 @@ export default function App() {
             />
             <label className="search-box">
               <Search size={17} />
-              <input placeholder="Pesquisar jogos…" value={query} onChange={e => setQuery(e.target.value)} />
+              <input
+                ref={searchInput}
+                placeholder="Pesquisar jogos…"
+                value={query}
+                onChange={e => search(e.target.value)}
+              />
               <kbd>⌘ K</kbd>
             </label>
             {isAdmin && (
